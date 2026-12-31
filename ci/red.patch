@@ -574,7 +574,7 @@ index b15d14248..2af5b68dd 100644
          for ((event, payload) in partialEvents) {
            controller.handleGatewayEvent(event, payload)
 diff --git a/apps/android/app/src/test/java/ai/openclaw/app/chat/ChatControllerTranscriptCacheTest.kt b/apps/android/app/src/test/java/ai/openclaw/app/chat/ChatControllerTranscriptCacheTest.kt
-index a44b1a3a1..f3ad63aef 100644
+index a44b1a3a1..a7d0efb89 100644
 --- a/apps/android/app/src/test/java/ai/openclaw/app/chat/ChatControllerTranscriptCacheTest.kt
 +++ b/apps/android/app/src/test/java/ai/openclaw/app/chat/ChatControllerTranscriptCacheTest.kt
 @@ -1,5 +1,6 @@
@@ -584,7 +584,7 @@ index a44b1a3a1..f3ad63aef 100644
  import kotlinx.coroutines.CancellationException
  import kotlinx.coroutines.CompletableDeferred
  import kotlinx.coroutines.CoroutineScope
-@@ -1156,6 +1157,226 @@ class ChatControllerTranscriptCacheTest {
+@@ -1156,6 +1157,235 @@ class ChatControllerTranscriptCacheTest {
        )
      }
  
@@ -776,15 +776,19 @@ index a44b1a3a1..f3ad63aef 100644
 +  fun newerHistoryReplacesProjectFromASessionListInFlight() =
 +    runTest {
 +      var listGate: CompletableDeferred<Unit>? = null
++      var listCalls = 0
++      var historyCalls = 0
 +      val controller =
 +        createCachedController(FakeTranscriptCache()) { method, _ ->
 +          when (method) {
 +            "sessions.list" -> {
++              listCalls++
 +              listGate?.await()
 +              """{"sessions":[{"key":"main","sessionId":"session-1","execNode":"node-1","execCwd":"/remote/atlas"}]}"""
 +            }
 +
 +            "chat.history" -> {
++              historyCalls++
 +              """{"sessionId":"session-1","messages":[],"sessionInfo":{"key":"main","sessionId":"session-1"}}"""
 +            }
 +
@@ -795,17 +799,22 @@ index a44b1a3a1..f3ad63aef 100644
 +        }
 +      controller.load("main")
 +      advanceUntilIdle()
++      val listCallsBeforeRace = listCalls
++      val historyCallsBeforeRace = historyCalls
 +
 +      val gate = CompletableDeferred<Unit>()
 +      listGate = gate
 +      controller.refreshSessions()
 +      runCurrent()
-+      controller.handleGatewayEvent("seqGap", null)
++      controller.handleGatewayEvent("chat", """{"sessionKey":"main","agentId":"main","state":"final"}""")
 +      advanceUntilIdle()
++      assertEquals(listCallsBeforeRace + 1, listCalls)
++      assertEquals(historyCallsBeforeRace + 1, historyCalls)
 +      gate.complete(Unit)
 +      advanceUntilIdle()
 +
-+      assertEquals(null, controller.sessions.value.single { it.key == "main" }.projectSource.identity?.path)
++      val main = controller.sessions.value.single { it.key == "main" }
++      assertEquals(null, main.projectSource.identity?.path)
 +    }
 +
    @Test
