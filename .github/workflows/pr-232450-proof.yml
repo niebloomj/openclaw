@@ -13,12 +13,15 @@ jobs:
       matrix:
         include:
           - phase: before
-            sha: 3499a96f0396123db886f5632aa8f7a2998907da
+            repo: openclaw/openclaw
+            sha: bb3310fa3b87ecfb81d195e1c51e232cfe8d3fb8
           - phase: after
-            sha: b6e944bc7cb396eae341e52ff1bef95716da15cf
+            repo: niebloomj/openclaw
+            sha: 480d29ba2ceb3840f210654a46802dd002da1481
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          repository: ${{ matrix.repo }}
           ref: ${{ matrix.sha }}
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -33,7 +36,6 @@ jobs:
           git apply proof/fixture.patch
       - uses: ./.github/actions/setup-node-env
         with:
-          node-version: "24.24.0"
           cache-mode: "off"
           install-bun: "false"
           install-deps: "false"

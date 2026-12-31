@@ -1,8 +1,7 @@
-diff --git a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt
-index 3ae7b47df..609983c80 100644
---- a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt
-+++ b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt
-@@ -1003,6 +1003,9 @@ internal object AndroidScreenshotFixture {
+diff -ru a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt
+--- a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt	2026-12-31 21:31:11.870017006 +0000
++++ b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt	2026-12-31 21:32:06.380110516 +0000
+@@ -1003,6 +1003,9 @@
          put("hasMore", false)
        }.toString()
      }
@@ -12,7 +11,7 @@ index 3ae7b47df..609983c80 100644
      if (scene == AndroidScreenshotScene.Browser) {
        return buildJsonObject {
          putJsonArray("sessions") {
-@@ -1044,6 +1047,82 @@ internal object AndroidScreenshotFixture {
+@@ -1044,6 +1047,83 @@
      }.toString()
    }
  
@@ -78,9 +77,10 @@ index 3ae7b47df..609983c80 100644
 +      put("status", JsonPrimitive(if (helperRunning) "running" else "done"))
 +      put("hasActiveRun", JsonPrimitive(helperRunning))
 +    }
-+    row("background", "Awaiting background cmd", project = "echo") {
++    row("background-parent", "Parent: background wait", project = "echo")
++    row("background-child", if (helperRunning) "Awaiting background cmd" else "Background cmd cleared", parent = "background-parent") {
 +      put("hasActiveRun", JsonPrimitive(false))
-+      put("waitingForBackgroundProcess", JsonPrimitive(true))
++      if (helperRunning) put("waitingForBackgroundProcess", JsonPrimitive(true))
 +    }
 +    row("loose", "Loose notes")
 +    row("reading", "Reading queue", category = "Research")
@@ -95,11 +95,10 @@ index 3ae7b47df..609983c80 100644
    private fun swarmChildren(parentKey: String) =
      listOf(
        swarmChild("research-polling", "National polling", "done", parentKey),
-diff --git a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt
-index 99e660803..33731adf3 100644
---- a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt
-+++ b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt
-@@ -17,6 +17,8 @@ enum class AndroidScreenshotScene(
+diff -ru a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt
+--- a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt	2026-12-31 21:31:11.910017075 +0000
++++ b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt	2026-12-31 21:31:25.530040603 +0000
+@@ -17,6 +17,8 @@
    Attention("attention", HomeDestination.Chat),
    AttentionExpiry("attention-expiry", HomeDestination.Chat),
    Snooze("snooze", HomeDestination.Connect),
