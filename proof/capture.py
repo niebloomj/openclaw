@@ -3,7 +3,15 @@ import re, subprocess, sys, time, xml.etree.ElementTree as ET
 phase, out = sys.argv[1], sys.argv[2]
 PKG = "ai.openclaw.app.debug"
 def adb(*a):
-    return subprocess.run(["adb", *a], check=True, capture_output=True, timeout=90).stdout
+    reads = a[0] == "exec-out"
+    for attempt in range(5 if reads else 1):
+        r = subprocess.run(["adb", *a], capture_output=True, timeout=90)
+        if r.returncode == 0:
+            return r.stdout
+        print("adb failed", a, r.returncode, r.stderr[-300:], flush=True)
+        time.sleep(5)
+        subprocess.run(["adb", "wait-for-device"], timeout=60)
+    r.check_returncode()
 def nodes():
     raw = adb("exec-out", "uiautomator", "dump", "/dev/tty").decode("utf-8", "replace")
     s, e = raw.find("<?xml"), raw.rfind("</hierarchy>")
