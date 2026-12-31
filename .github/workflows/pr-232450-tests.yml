@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: openclaw/openclaw
-          ref: b693c4b2c2f11cdb983f30a5196bb48922637237
+          ref: bb3310fa3b87ecfb81d195e1c51e232cfe8d3fb8
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -34,7 +34,6 @@ jobs:
           test "$got" = "$want"
       - uses: ./.github/actions/setup-node-env
         with:
-          node-version: "24.24.0"
           cache-mode: "off"
           install-bun: "false"
           install-deps: "false"
@@ -64,7 +63,7 @@ jobs:
         run: ./gradlew --no-daemon --continue :app:ktlintCheck :benchmark:ktlintCheck :wear:ktlintCheck :wear-shared:ktlintCheck
       - name: Native string inventory
         if: always() && matrix.phase == 'green'
-        run: pnpm native:i18n:verify
+        run: corepack pnpm native:i18n:verify
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
