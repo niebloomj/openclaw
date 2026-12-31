@@ -1,0 +1,71 @@
+diff --git a/apps/android/app/src/main/java/ai/openclaw/app/chat/ChatController.kt b/apps/android/app/src/main/java/ai/openclaw/app/chat/ChatController.kt
+index 744e121f2..f175047b5 100644
+--- a/apps/android/app/src/main/java/ai/openclaw/app/chat/ChatController.kt
++++ b/apps/android/app/src/main/java/ai/openclaw/app/chat/ChatController.kt
+@@ -460,6 +460,7 @@ class ChatController internal constructor(
+               sample.fillMissingUsage(selected, history),
+               preserveExistingContextUsageWithoutTotal = true,
+               replaceRunActivity = true,
++              replaceProjectSource = true,
+               preserveSessionSettings = true,
+             )
+           }
+@@ -9259,6 +9260,8 @@ class ChatController internal constructor(
+       spawnedBy = obj["spawnedBy"].asStringOrNull()?.trim(),
+       hasActiveSubagentRun = obj["hasActiveSubagentRun"].asBooleanOrNull(),
+       subagentRunState = obj["subagentRunState"].asStringOrNull()?.trim(),
++      waitingForBackgroundProcess = obj["waitingForBackgroundProcess"].asBooleanOrNull(),
++      hasWaitingForBackgroundProcessMetadata = "waitingForBackgroundProcess" in obj,
+       swarmGroupId = obj["swarmGroupId"].asStringOrNull()?.trim(),
+       swarmPhase = obj["swarmPhase"].asStringOrNull()?.trim(),
+       swarmPhaseRank = obj["swarmPhaseRank"].asLongOrNull()?.toInt(),
+@@ -10737,6 +10740,18 @@ internal fun mergeChatSessionEntry(
+     spawnedBy = next.spawnedBy ?: existing.spawnedBy,
+     hasActiveSubagentRun = if (replaceRunActivity) next.hasActiveSubagentRun else next.hasActiveSubagentRun ?: existing.hasActiveSubagentRun,
+     subagentRunState = if (replaceRunActivity) next.subagentRunState else next.subagentRunState ?: existing.subagentRunState,
++    waitingForBackgroundProcess =
++      if (replaceRunActivity || next.hasWaitingForBackgroundProcessMetadata) {
++        next.waitingForBackgroundProcess
++      } else {
++        existing.waitingForBackgroundProcess
++      },
++    hasWaitingForBackgroundProcessMetadata =
++      if (replaceRunActivity) {
++        next.hasWaitingForBackgroundProcessMetadata
++      } else {
++        existing.hasWaitingForBackgroundProcessMetadata || next.hasWaitingForBackgroundProcessMetadata
++      },
+     swarmGroupId = next.swarmGroupId ?: existing.swarmGroupId,
+     swarmPhase = next.swarmPhase ?: existing.swarmPhase,
+     swarmPhaseRank = next.swarmPhaseRank ?: existing.swarmPhaseRank,
+diff --git a/apps/android/app/src/main/java/ai/openclaw/app/chat/ChatModels.kt b/apps/android/app/src/main/java/ai/openclaw/app/chat/ChatModels.kt
+index 68721ed1f..0fd7e8f24 100644
+--- a/apps/android/app/src/main/java/ai/openclaw/app/chat/ChatModels.kt
++++ b/apps/android/app/src/main/java/ai/openclaw/app/chat/ChatModels.kt
+@@ -526,6 +526,8 @@ data class ChatSessionEntry(
+   val spawnedBy: String? = null,
+   val hasActiveSubagentRun: Boolean? = null,
+   val subagentRunState: String? = null,
++  val waitingForBackgroundProcess: Boolean? = null,
++  val hasWaitingForBackgroundProcessMetadata: Boolean = false,
+   val swarmGroupId: String? = null,
+   val swarmPhase: String? = null,
+   val swarmPhaseRank: Int? = null,
+diff --git a/apps/android/app/src/main/java/ai/openclaw/app/ui/SessionsScreen.kt b/apps/android/app/src/main/java/ai/openclaw/app/ui/SessionsScreen.kt
+index 089ef201d..a16e34c16 100644
+--- a/apps/android/app/src/main/java/ai/openclaw/app/ui/SessionsScreen.kt
++++ b/apps/android/app/src/main/java/ai/openclaw/app/ui/SessionsScreen.kt
+@@ -1522,7 +1522,12 @@ internal fun buildSessionTreeSections(
+     if (!groupByProject) return null
+     val members = family(session)
+     return SessionDescendantState(
+-      hasRunning = members.any { it.hasActiveSubagentRun == true || (it.hasActiveRun == true && isSessionRunActive(it.hasActiveRun, it.status)) },
++      hasRunning =
++        members.any {
++          it.hasActiveSubagentRun == true ||
++            it.waitingForBackgroundProcess == true ||
++            (it.hasActiveRun == true && isSessionRunActive(it.hasActiveRun, it.status))
++        },
+       hasFailure = members.any { unseenSessionFailure(it) != null },
+       hasAttention = members.any { ownState(it).hasAttention || hasPendingRequest(it) },
+     )
