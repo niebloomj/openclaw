@@ -16,14 +16,14 @@ def compose(out, title, panels):
     im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save("out/" + out, optimize=True)
 
 compose("pair-1-grouping.png", "Threads > Recent: manual layout (main) vs Group by Project (PR). Synthetic data.", [
-    ("Before: main bb3310fa", "before-10-running-detailed-expanded.png", [(850, 1030), (1130, 1230)]),
-    ("After: PR 480d29ba, grouping on", "after-10-running-detailed-expanded.png", [(850, 1210)]),
+    ("Before: main bb3310fa", "before-10-running-detailed-expanded.png", [(1125, 1340), (1410, 1620), (1895, 2105)]),
+    ("After: PR 480d29ba, grouping on", "after-10-running-detailed-expanded.png", [(1080, 1715)]),
 ])
 compose("pair-2-waiting-collapsed.png", "Parents collapsed while a child awaits a background command. Synthetic data.", [
-    ("Before: main bb3310fa", "before-10-running-detailed-collapsed.png", [(1645, 1760)]),
-    ("After: PR 480d29ba, grouping on", "after-10-running-detailed-collapsed.png", [(1500, 1640)]),
+    ("Before: main bb3310fa", "before-10-running-detailed-collapsed.png", [(2700, 2915)]),
+    ("After: PR 480d29ba, grouping on", "after-10-running-detailed-collapsed.png", [(2420, 2680)]),
 ])
 compose("pair-3-wait-cleared.png", "PR 480d29ba: background wait present vs cleared (two synthetic scenes).", [
-    ("Waiting", "after-10-running-detailed-collapsed.png", [(1500, 1640)]),
-    ("Cleared", "after-30-stopped-detailed-collapsed.png", [(1500, 1640)]),
+    ("Waiting", "after-10-running-detailed-collapsed.png", [(2420, 2680)]),
+    ("Cleared", "after-30-stopped-detailed-collapsed.png", [(2420, 2680)]),
 ])
