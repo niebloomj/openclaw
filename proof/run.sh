@@ -19,7 +19,7 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 adb shell settings put global hide_error_dialogs 1
 adb shell cmd uimode night no
 # Tall virtual display so the whole roster fits in one frame; identical for both phases.
-adb shell wm size 1080x4200
+adb shell wm size 1080x4800
 adb shell wm density 400
 apks=(apps/android/app/build/outputs/apk/play/debug/*-play-debug.apk)
 adb install -r "${apks[0]}"
@@ -31,7 +31,7 @@ adb shell pm grant ai.openclaw.app.debug android.permission.RECORD_AUDIO
   echo "android_release=$(adb shell getprop ro.build.version.release | tr -d '\r')"
   echo "api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
   echo "build=$(adb shell getprop ro.build.fingerprint | tr -d '\r')"
-  echo "avd=pixel_2 x86_64 google_apis; wm 1080x4200 @400; night=no"
+  echo "avd=pixel_2 x86_64 google_apis; wm 1080x4800 @400; night=no"
   "$ANDROID_SDK_ROOT/emulator/emulator" -version 2>/dev/null | head -1 || true
   git status --short
 } >"$out/$phase-manifest.txt"
