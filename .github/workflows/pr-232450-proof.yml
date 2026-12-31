@@ -1,0 +1,56 @@
+name: PR 232450 screenshot proof
+on:
+  push:
+    branches: [proof/pr-232450-screenshots]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - phase: before
+            sha: 3499a96f0396123db886f5632aa8f7a2998907da
+          - phase: after
+            sha: b6e944bc7cb396eae341e52ff1bef95716da15cf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: proof-src
+          persist-credentials: false
+      - name: Apply synthetic fixture
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
+          mv proof-src/proof proof && rm -rf proof-src
+          git apply proof/fixture.patch
+      - uses: ./.github/actions/setup-node-env
+        with:
+          node-version: "24.24.0"
+          cache-mode: "off"
+          install-bun: "false"
+          install-deps: "false"
+      - uses: ./.github/actions/setup-android-toolchain
+        with:
+          cache-mode: "off"
+          gradle-java-version: "21"
+          install-screenshot-emulators: "true"
+          install-native-deps: "true"
+      - name: Build Play debug APK
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :app:assemblePlayDebug
+      - name: Capture
+        run: bash proof/run.sh ${{ matrix.phase }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: proof-${{ matrix.phase }}
+          path: ${{ runner.temp }}/proof
+          retention-days: 30

@@ -1,0 +1,110 @@
+diff --git a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt
+index 3ae7b47df..609983c80 100644
+--- a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt
++++ b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotFixture.kt
+@@ -1003,6 +1003,9 @@ internal object AndroidScreenshotFixture {
+         put("hasMore", false)
+       }.toString()
+     }
++    if (scene == AndroidScreenshotScene.ProjectThreads || scene == AndroidScreenshotScene.ProjectThreadsStopped) {
++      return projectThreads(fixtureNowMs)
++    }
+     if (scene == AndroidScreenshotScene.Browser) {
+       return buildJsonObject {
+         putJsonArray("sessions") {
+@@ -1044,6 +1047,82 @@ internal object AndroidScreenshotFixture {
+     }.toString()
+   }
+ 
++  private fun projectThreads(fixtureNowMs: Long): String {
++    val helperRunning = scene == AndroidScreenshotScene.ProjectThreads
++    var index = 0
++    val rows = mutableListOf<JsonObject>()
++    fun key(id: String) = "agent:main:dashboard:proof-$id"
++    fun row(
++      id: String,
++      title: String,
++      project: String? = null,
++      parent: String? = null,
++      category: String? = null,
++      worktree: Boolean = false,
++      extra: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit = {},
++    ) {
++      rows +=
++        buildJsonObject {
++          session(key(id), title, fixtureNowMs - 60_000L * ++index).forEach { (field, value) -> put(field, value) }
++          put("sessionId", "proof-$id")
++          category?.let { put("category", JsonPrimitive(it)) }
++          project?.let {
++            if (worktree) {
++              putJsonObject("worktree") {
++                put("id", JsonPrimitive("wt-$id"))
++                put("repoRoot", JsonPrimitive("/work/synthetic/$it"))
++              }
++            } else {
++              put("spawnedWorkspaceDir", JsonPrimitive("/work/synthetic/$it"))
++            }
++          }
++          parent?.let {
++            put("parentSessionKey", JsonPrimitive(key(it)))
++            put("spawnedBy", JsonPrimitive(key(it)))
++          }
++          extra()
++        }
++    }
++    row("pinned", "Pinned roadmap", project = "atlas") { put("pinned", JsonPrimitive(true)) }
++    row("checkout", "Atlas checkout", project = "atlas", category = "Research")
++    row("filed", "Filed follow-up", parent = "checkout", category = "Follow-ups")
++    row("worktree", "Atlas feature worktree", project = "atlas", worktree = true)
++    row("attention-parent", "Parent: child asks", project = "beacon")
++    row("attention-child", "Child needs attention", parent = "attention-parent") {
++      putJsonObject("agentStatus") {
++        put("note", JsonPrimitive("Approve synthetic step"))
++        put("attention", JsonPrimitive("needs_input"))
++        put("expiresAt", JsonPrimitive(fixtureNowMs + 86_400_000L))
++      }
++    }
++    row("failure-parent", "Parent: read failure", project = "comet")
++    row("failure-child", "Child failed (read)", parent = "failure-parent") {
++      put("status", JsonPrimitive("failed"))
++      put("lastRunError", JsonPrimitive("Synthetic check failed"))
++      put("endedAt", JsonPrimitive(fixtureNowMs - 600_000L))
++      put("lastReadAt", JsonPrimitive(fixtureNowMs - 300_000L))
++    }
++    row("helper-parent", "Parent: last helper", project = "delta") {
++      put("hasActiveSubagentRun", JsonPrimitive(helperRunning))
++    }
++    row("helper-child", if (helperRunning) "Helper running" else "Helper stopped", parent = "helper-parent") {
++      put("status", JsonPrimitive(if (helperRunning) "running" else "done"))
++      put("hasActiveRun", JsonPrimitive(helperRunning))
++    }
++    row("background", "Awaiting background cmd", project = "echo") {
++      put("hasActiveRun", JsonPrimitive(false))
++      put("waitingForBackgroundProcess", JsonPrimitive(true))
++    }
++    row("loose", "Loose notes")
++    row("reading", "Reading queue", category = "Research")
++    return buildJsonObject {
++      put("sessions", JsonArray(rows))
++      put("count", JsonPrimitive(rows.size))
++      put("totalCount", JsonPrimitive(rows.size))
++      put("hasMore", JsonPrimitive(false))
++    }.toString()
++  }
++
+   private fun swarmChildren(parentKey: String) =
+     listOf(
+       swarmChild("research-polling", "National polling", "done", parentKey),
+diff --git a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt
+index 99e660803..33731adf3 100644
+--- a/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt
++++ b/apps/android/app/src/main/java/ai/openclaw/app/AndroidScreenshotMode.kt
+@@ -17,6 +17,8 @@ enum class AndroidScreenshotScene(
+   Attention("attention", HomeDestination.Chat),
+   AttentionExpiry("attention-expiry", HomeDestination.Chat),
+   Snooze("snooze", HomeDestination.Connect),
++  ProjectThreads("project-threads", HomeDestination.Connect),
++  ProjectThreadsStopped("project-threads-stopped", HomeDestination.Connect),
+   Sources("sources", HomeDestination.Chat),
+   CompletedWork("completed-work", HomeDestination.Chat),
+   ActiveWork("active-work", HomeDestination.Chat),
